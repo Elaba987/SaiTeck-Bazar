@@ -1,3 +1,4 @@
+import { APARIENCIA, aplicarApariencia, atenderVistaPrevia } from '../apariencia';
 import type { Contacto, Producto } from '../catalogo';
 import { area, avisar, h, icono, type Icono } from '../dom';
 import { Aviso } from '../errores';
@@ -53,6 +54,15 @@ export function paginaPuesto(puesto: Puesto): HTMLElement {
   const clave = `pedido-${puesto.uid}`;
   const porId = (id: string) => productos.find((p) => p.id === id)!;
   document.title = `${puesto.nombre} · Bazar de SaikiTeck`;
+
+  const presentacion = h('p', { class: 'presentacion' });
+  const vestir = (apariencia = APARIENCIA) => {
+    aplicarApariencia(apariencia);
+    presentacion.textContent = apariencia.descripcion;
+    presentacion.hidden = !apariencia.descripcion;
+  };
+  vestir(puesto.apariencia);
+  atenderVistaPrevia(vestir);
 
   // El navegador puede negar el almacenamiento: el pedido funciona igual, solo que no se recuerda.
   let pedido: Renglon[] = [];
@@ -209,7 +219,7 @@ export function paginaPuesto(puesto: Puesto): HTMLElement {
     h('header', {}, h('a', { class: 'marca', href: `/${puesto.enlace}` }, puesto.nombre), botonPedido),
     h('main', {},
       h('div', { class: 'saludo' },
-        h('div', {}, h('h1', {}, puesto.nombre), h('p', {}, puesto.giro),
+        h('div', {}, h('h1', {}, puesto.nombre), h('p', {}, puesto.giro), presentacion,
           contacto?.horario ? h('p', { class: 'horario' }, icono('reloj'), contacto.horario) : null),
         h('div', { class: 'enlaces' },
           whatsapp !== '' && enlaceExterno(enlaceDeWhatsapp(whatsapp, saludo), 'whatsapp', 'Escribir', 'bt whatsapp'),

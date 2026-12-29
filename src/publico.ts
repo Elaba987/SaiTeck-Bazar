@@ -1,6 +1,7 @@
 // Lectura del catálogo para quien compra. Usa la versión ligera de Firestore para que abra rápido en el celular.
 import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, where, type Timestamp } from 'firebase/firestore/lite';
 import { app, simulado } from './conexion';
+import type { Apariencia } from './apariencia';
 import type { Categoria, Contacto, DatosProducto, Producto } from './catalogo';
 
 const db = getFirestore(app);
@@ -12,6 +13,7 @@ export interface Puesto {
   giro: string;
   enlace: string;
   contacto?: Contacto;
+  apariencia?: Apariencia;
   productos: Producto[];
   categorias: Categoria[];
 }

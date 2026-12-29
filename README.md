@@ -30,6 +30,7 @@ npm run build          # tipos y versión para publicar
 - `src/catalogo.ts`: productos, categorías y datos de contacto de cada negocio.
 - `src/textos.ts`: limpia lo que escribe el vendedor (WhatsApp, redes, listas) y muestra los precios.
 - `src/publico.ts` y `src/paginas/puesto.ts`: el catálogo que ve quien compra, en `/enlace-del-negocio`. No descargan el panel.
+- `src/apariencia.ts`: colores, letras y acomodos que puede elegir cada negocio. Los colores están al inicio de `src/estilos.css` y la lista permitida también en `firestore.rules`.
 - `src/pedido.ts`: cuentas del pedido y el mensaje de WhatsApp.
 - `src/panel.ts` y el resto de `src/paginas/`: acceso, panel del administrador y panel del vendedor (una sección por archivo).
 - `src/marco.ts`: barra superior, encabezado y filtros que comparten los dos paneles.

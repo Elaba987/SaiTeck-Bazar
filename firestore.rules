@@ -3,7 +3,7 @@ rules_version = '2';
 // Quién puede qué:
 //   admins/{uid}      Rodrigo. Solo se crea desde la consola de Firebase.
 //   vendedores/{uid}  Datos privados de la cuenta. Los ve su dueño y los cambia el administrador.
-//   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo. Su dueño cambia el contacto.
+//   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo. Su dueño cambia el contacto y la apariencia.
 //     productos/      Los maneja su dueño. El público ve los visibles de un negocio activo.
 //     categorias/     Las maneja su dueño.
 //   enlaces/{enlace}  A qué negocio lleva cada enlace. Los enlaces anteriores siguen llevando al mismo.
@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     function negocioValido(uid, n) {
-      return n.keys().hasOnly(['nombre', 'giro', 'enlace', 'activo', 'creado', 'contacto'])
+      return n.keys().hasOnly(['nombre', 'giro', 'enlace', 'activo', 'creado', 'contacto', 'apariencia'])
         && textoValido(n.nombre, 60)
         && textoValido(n.giro, 40)
         && enlaceValido(n.enlace)
@@ -78,6 +78,15 @@ service cloud.firestore {
         && ubicacionValida(c.ubicaciones, 0) && ubicacionValida(c.ubicaciones, 1)
         && ubicacionValida(c.ubicaciones, 2) && ubicacionValida(c.ubicaciones, 3)
         && ubicacionValida(c.ubicaciones, 4);
+    }
+
+    // Las mismas opciones están en src/apariencia.ts.
+    function aparienciaValida(a) {
+      return a.keys().hasOnly(['paleta', 'letra', 'acomodo', 'descripcion'])
+        && a.paleta in ['rosa', 'cielo', 'menta', 'uva', 'mandarina', 'cacao']
+        && a.letra in ['fiesta', 'sencilla', 'redonda', 'elegante', 'manuscrita']
+        && a.acomodo in ['cuadricula', 'grande', 'lista']
+        && textoOpcional(a.descripcion, 300);
     }
 
     function varianteValida(lista, i) {
@@ -127,8 +136,9 @@ service cloud.firestore {
       // Un vendedor suspendido no puede cambiar nada, tampoco reactivarse.
       allow update: if esDueno(uid)
         && resource.data.activo == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contacto'])
-        && contactoValido(request.resource.data.contacto);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contacto', 'apariencia'])
+        && (!('contacto' in request.resource.data) || contactoValido(request.resource.data.contacto))
+        && (!('apariencia' in request.resource.data) || aparienciaValida(request.resource.data.apariencia));
 
       match /productos/{producto} {
         allow read: if esDueno(uid) || esAdmin()

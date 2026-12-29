@@ -1,5 +1,6 @@
 import { addDoc, arrayRemove, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
+import type { Apariencia } from './apariencia';
 import type { Icono } from './dom';
 
 export interface Ubicacion {
@@ -98,4 +99,8 @@ export async function eliminarCategoria(uid: string, id: string, usadaEn: Produc
 
 export function guardarContacto(uid: string, contacto: Contacto): Promise<void> {
   return updateDoc(doc(db, 'negocios', uid), { contacto });
+}
+
+export function guardarApariencia(uid: string, apariencia: Apariencia): Promise<void> {
+  return updateDoc(doc(db, 'negocios', uid), { apariencia });
 }

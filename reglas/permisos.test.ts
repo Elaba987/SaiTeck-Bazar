@@ -132,6 +132,19 @@ test('rechaza productos y contactos con datos que no son válidos', async () => 
   }
 });
 
+test('un vendedor cambia solo la apariencia de su catálogo, con opciones que existen', async () => {
+  const db = como('lupita');
+  const apariencia = { paleta: 'cielo', letra: 'redonda', acomodo: 'lista', descripcion: 'Pan de horno de leña' };
+  const guardar = (quien: Firestore, uid: string, extra: object = {}) => updateDoc(doc(quien, 'negocios', uid), { apariencia: { ...apariencia, ...extra } });
+  await assertSucceeds(guardar(db, 'lupita'));
+  await assertSucceeds(updateDoc(doc(db, 'negocios', 'lupita'), { contacto: contacto() }));
+  await assertSucceeds(updateDoc(doc(como('rodrigo'), 'negocios', 'lupita'), { nombre: 'Doña Lupita' }));
+  for (const malo of [{ paleta: 'negra' }, { letra: '"><style>' }, { acomodo: '' }, { descripcion: 'x'.repeat(301) }, { otro: 1 }]) await assertFails(guardar(db, 'lupita', malo));
+  await assertFails(guardar(db, 'pausada'));
+  await assertFails(guardar(como('pausada'), 'pausada'));
+  await assertFails(guardar(visitante(), 'lupita'));
+});
+
 test('quien visita solo ve productos visibles de negocios activos', async () => {
   await entorno.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore() as unknown as Firestore;

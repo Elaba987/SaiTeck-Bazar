@@ -1,5 +1,8 @@
+import '@fontsource/pacifico';
 import '@fontsource/shrikhand';
+import '@fontsource-variable/fredoka';
 import '@fontsource-variable/outfit';
+import '@fontsource-variable/playfair-display';
 import './estilos.css';
 import { h, tarjetaCentral } from './dom';
 import { problemaDeEnlace } from './enlace';

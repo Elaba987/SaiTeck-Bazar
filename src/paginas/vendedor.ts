@@ -5,6 +5,7 @@ import { h, icono, tarjetaCentral, type Icono } from '../dom';
 import { explicar } from '../errores';
 import { marco } from '../marco';
 import type { Negocio } from '../vendedores';
+import { seccionApariencia } from './vendedor-apariencia';
 import { seccionCategorias } from './vendedor-categorias';
 import { seccionContacto } from './vendedor-contacto';
 import { seccionProductos } from './vendedor-productos';
@@ -18,6 +19,8 @@ export interface Catalogo {
 
 export interface Seccion {
   caja: HTMLElement;
+  /** Cada vez que se abre la sección. */
+  alMostrar?: () => void;
   pintar?: () => void;
   fallar?: (mensaje: string) => void;
 }
@@ -38,6 +41,7 @@ export function paginaVendedor(uid: string, correo: string, negocio: Negocio | n
     { clave: 'productos', titulo: 'Productos', dibujo: 'productos', seccion: seccionProductos(catalogo, negocio.enlace) },
     { clave: 'categorias', titulo: 'Categorías', dibujo: 'categorias', seccion: seccionCategorias(catalogo) },
     { clave: 'contacto', titulo: 'Contacto', dibujo: 'contacto', seccion: seccionContacto(uid, negocio.contacto) },
+    { clave: 'apariencia', titulo: 'Apariencia', dibujo: 'apariencia', seccion: seccionApariencia(uid, negocio.enlace, negocio.apariencia) },
   ];
   const enlaces = secciones.map((s) => h('a', { href: `#${s.clave}` }, icono(s.dibujo), s.titulo));
 
@@ -49,6 +53,7 @@ export function paginaVendedor(uid: string, correo: string, negocio: Negocio | n
       if (s === actual) enlaces[i]!.setAttribute('aria-current', 'page');
       else enlaces[i]!.removeAttribute('aria-current');
     });
+    actual.seccion.alMostrar?.();
     window.scrollTo(0, 0);
   }
   addEventListener('hashchange', elegir);

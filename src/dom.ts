@@ -21,6 +21,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 }
 
 const TRAZOS = {
+  apariencia: 'M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5-.8-1.5.2-3 2-3H18a3 3 0 0 0 3-3C21 7 17 3 12 3ZM7.5 11h.01M11 7h.01M16 8.5h.01',
+  grande: 'M4 4h16v16H4zM4 14h16',
+  lista: 'M4 5h4v4H4zM4 15h4v4H4zM12 7h8M12 17h8',
   bolsa: 'M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4',
   facebook: 'M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.5 1.5-1.5H18V3h-3c-3 0-4.5 1.5-4.5 4.5v2H8V13h2.5v8',
   instagram: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM17 7h.01',
