@@ -1,0 +1,28 @@
+{
+  "name": "saikiteck-bazar",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.12" },
+  "scripts": {
+    "dev": "vite",
+    "firebase": "firebase emulators:start --project demo-saikiteck-bazar",
+    "ejemplo": "node scripts/ejemplo.mjs",
+    "revisar": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run src",
+    "test:reglas": "firebase emulators:exec --only firestore --project demo-saikiteck-bazar \"vitest run reglas\""
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^24.19.5",
+    "firebase-tools": "^15.40.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

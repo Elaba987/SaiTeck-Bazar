@@ -1,42 +1,73 @@
 rules_version = '2';
+
+// Quién puede qué:
+//   admins/{uid}      Rodrigo. Solo se crea desde la consola de Firebase.
+//   vendedores/{uid}  Datos privados de la cuenta. Los ve su dueño y los cambia el administrador.
+//   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo.
+//   enlaces/{enlace}  A qué negocio lleva cada enlace. Los enlaces anteriores siguen llevando al mismo.
+// Todo lo que no aparece aquí queda prohibido.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ─── PUBLIC BUSINESSES ────────────────────────────────────
-    // Cualquiera puede leer el índice público de bazares.
-    // Solo el propietario autenticado puede escribir su propio doc.
-    match /public_businesses/{slug} {
-      allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.uid == resource.data.uid;
-      // Al crear (create), el uid viene en request.resource.data
-      allow create: if request.auth != null
-                    && request.auth.uid == request.resource.data.uid;
+    function esAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // ─── USERS ────────────────────────────────────────────────
-    // Solo el propio usuario puede leer/escribir sus datos privados.
-    // Las subcolecciones de perfil, categorías y productos son
-    // legibles públicamente (para renderizar la vista del bazar).
-    match /users/{uid} {
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
 
-      // Perfil del bazar: lectura pública, escritura solo del dueño
-      match /profile/{docId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == uid;
-      }
+    function textoValido(valor, maximo) {
+      return valor is string && valor.size() > 0 && valor.size() <= maximo;
+    }
 
-      // Categorías: lectura pública, escritura solo del dueño
-      match /categories/{catId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == uid;
-      }
+    function enlaceValido(enlace) {
+      return enlace is string
+        && enlace.size() <= 40
+        && enlace.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && !(enlace in ['admin', 'api', 'assets', 'bazar', 'index']);
+    }
 
-      // Productos: lectura pública, escritura solo del dueño
-      match /products/{productId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == uid;
-      }
+    function vendedorValido(v) {
+      return v.keys().hasOnly(['correo', 'creado'])
+        && textoValido(v.correo, 254)
+        && v.creado is timestamp;
+    }
+
+    function negocioValido(uid, n) {
+      return n.keys().hasOnly(['nombre', 'giro', 'enlace', 'activo', 'creado'])
+        && textoValido(n.nombre, 60)
+        && textoValido(n.giro, 40)
+        && enlaceValido(n.enlace)
+        && n.activo is bool
+        && n.creado is timestamp
+        // El enlace debe llevar a este mismo negocio.
+        && getAfter(/databases/$(database)/documents/enlaces/$(n.enlace)).data.uid == uid;
+    }
+
+    match /admins/{uid} {
+      allow get: if esDueno(uid);
+    }
+
+    match /vendedores/{uid} {
+      allow get: if esDueno(uid) || esAdmin();
+      allow list: if esAdmin();
+      allow create, update: if esAdmin() && vendedorValido(request.resource.data);
+    }
+
+    match /negocios/{uid} {
+      allow read: if resource.data.activo == true || esDueno(uid) || esAdmin();
+      allow create, update: if esAdmin() && negocioValido(uid, request.resource.data);
+    }
+
+    match /enlaces/{enlace} {
+      allow get: if true;
+      // Sin permiso para modificar: un enlace ocupado no puede pasar a otro negocio.
+      allow create: if esAdmin()
+        && enlaceValido(enlace)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && textoValido(request.resource.data.uid, 128);
     }
   }
 }

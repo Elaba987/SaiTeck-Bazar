@@ -1,0 +1,36 @@
+# Bazar de SaikiTeck
+
+Catálogos digitales para comerciantes. Esta rama es la versión nueva; la aplicación anterior sigue en `main`.
+
+## Probar en tu computadora
+
+Necesitas Node 24 y Java 21 o posterior. Todo corre con un Firebase simulado: no toca el proyecto real ni cuesta.
+
+```sh
+npm install
+npm run firebase   # terminal 1: Firebase simulado
+npm run ejemplo    # terminal 2: crea al administrador (una vez por arranque)
+npm run dev        # terminal 2: abre http://localhost:5173/admin
+```
+
+Entra con `admin@ejemplo.mx` y `bazar-local`. Los correos no salen de verdad: el enlace para elegir contraseña aparece en la terminal 1.
+
+## Revisar
+
+```sh
+npm test               # enlaces
+npm run test:reglas    # permisos de la base de datos
+npm run build          # tipos y versión para publicar
+```
+
+## Cómo está organizado
+
+- `firestore.rules`: quién puede leer y cambiar cada dato. Es la protección real; ocultar un botón no basta.
+- `src/vendedores.ts`: altas, suspensiones y enlaces.
+- `src/paginas/`: acceso, panel del administrador y entrada del vendedor.
+- `src/dom.ts`: crea la interfaz sin insertar HTML, para que nadie pueda meter código en ella.
+
+## Antes de publicar
+
+- Copia `.env.example` a `.env` con los datos del proyecto real y cambia el proyecto en `.firebaserc`.
+- Crea tu cuenta en Firebase Authentication y un documento vacío `admins/{tu uid}` desde la consola. La aplicación no permite crear administradores.
