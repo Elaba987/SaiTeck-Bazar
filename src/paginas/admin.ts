@@ -1,6 +1,6 @@
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
-import { avisar, campo, h, marca } from '../dom';
+import { avisar, campo, h, icono, marca, type Icono } from '../dom';
 import { aEnlace, LARGO_ENLACE, problemaDeEnlace } from '../enlace';
 import { Aviso, explicar } from '../errores';
 import { abrirVentana, formulario } from '../formulario';
@@ -89,51 +89,88 @@ async function intentar(tarea: () => Promise<void>, exito: string): Promise<void
   }
 }
 
+const FECHA = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+
 function fila(v: Vendedor): HTMLElement {
-  const accion = (texto: string, hacer: () => void) =>
-    h('button', { class: 'txt', type: 'button', 'aria-label': `${texto}: ${v.nombre}`, click: hacer }, texto);
-  return h('li', { class: v.activo ? '' : 'pausa' },
-    h('div', { class: 'quien' }, h('b', {}, v.nombre), h('small', {}, `${v.giro} · ${v.correo}`)),
-    h('span', { class: 'enlace' }, `/${v.enlace}`),
-    h('span', { class: v.activo ? 'estado si' : 'estado no' }, v.activo ? 'Activo' : 'Suspendido'),
-    h('div', { class: 'acciones' },
-      accion('Copiar enlace', () => intentar(() => navigator.clipboard.writeText(`${location.origin}/${v.enlace}`), 'Enlace copiado.')),
-      accion('Cambiar enlace', () => ventanaEnlace(v)),
-      accion('Reenviar correo', () => intentar(() => enviarCorreoDeContrasena(v.correo), `Correo enviado a ${v.correo}.`)),
+  const accion = (dibujo: Icono, texto: string, hacer: () => void) =>
+    h('button', { class: 'bt claro chico', type: 'button', 'aria-label': `${texto}: ${v.nombre}`, click: hacer }, icono(dibujo), texto);
+  const sobreEnlace = (dibujo: Icono, texto: string, hacer: () => void) =>
+    h('button', { class: 'redondo', type: 'button', title: texto, 'aria-label': `${texto}: ${v.nombre}`, click: hacer }, icono(dibujo));
+  return h('tr', {},
+    h('td', {}, h('div', { class: 'negocio' },
+      h('span', { class: 'inicial', 'aria-hidden': 'true' }, [...v.nombre][0]!.toUpperCase()),
+      h('div', {}, h('b', {}, v.nombre), h('small', {}, v.giro), h('small', {}, v.correo)))),
+    h('td', {}, h('div', { class: 'enlace' }, h('span', {}, `/${v.enlace}`),
+      sobreEnlace('copiar', 'Copiar enlace', () => intentar(() => navigator.clipboard.writeText(`${location.origin}/${v.enlace}`), 'Enlace copiado.')),
+      sobreEnlace('editar', 'Cambiar enlace', () => ventanaEnlace(v)))),
+    h('td', { class: 'fecha' }, v.creado ? FECHA.format(v.creado.toDate()) : ''),
+    h('td', {}, h('span', { class: v.activo ? 'estado si' : 'estado no' }, v.activo ? 'Activo' : 'Suspendido')),
+    h('td', {}, h('div', { class: 'acciones' },
+      accion('correo', 'Reenviar correo', () => intentar(() => enviarCorreoDeContrasena(v.correo), `Correo enviado a ${v.correo}.`)),
       v.activo
-        ? accion('Suspender', () => ventanaSuspender(v))
-        : accion('Reactivar', () => intentar(() => cambiarEstado(v.uid, true), `${v.nombre} está activo otra vez.`))));
+        ? accion('pausa', 'Suspender', () => ventanaSuspender(v))
+        : accion('reanudar', 'Reactivar', () => intentar(() => cambiarEstado(v.uid, true), `${v.nombre} está activo otra vez.`)))));
 }
 
-export function paginaAdmin(): { pagina: HTMLElement; alSalir: () => void } {
+const FILTROS = {
+  todos: { titulo: 'Vendedores', incluye: () => true },
+  activos: { titulo: 'Activos', incluye: (v: Vendedor) => v.activo },
+  suspendidos: { titulo: 'Suspendidos', incluye: (v: Vendedor) => !v.activo },
+};
+type Filtro = keyof typeof FILTROS;
+
+export function paginaAdmin(correo: string): { pagina: HTMLElement; alSalir: () => void } {
   let vendedores: Vendedor[] | undefined;
-  const resumen = h('p', {}, 'Cargando vendedores…');
-  const lista = h('ul', { class: 'vendedores' });
+  let filtro: Filtro = 'todos';
+
+  const cifras = (Object.keys(FILTROS) as Filtro[]).map((clave) => {
+    const numero = h('strong', {}, '–');
+    const boton = h('button', { class: `cifra ${clave}`, type: 'button', click: () => { filtro = clave; pintar(); } },
+      h('span', {}, FILTROS[clave].titulo), numero);
+    return { clave, numero, boton };
+  });
+  const filas = h('tbody');
+  const tabla = h('table', { hidden: true },
+    h('thead', {}, h('tr', {}, ...['Negocio', 'Enlace', 'Alta', 'Estado', 'Acciones'].map((t) => h('th', { scope: 'col' }, t)))), filas);
+  const mensaje = h('p', { class: 'mensaje', role: 'status' }, 'Cargando vendedores…');
   const buscar = h('input', { type: 'search', placeholder: 'Busca por nombre, giro o correo', 'aria-label': 'Buscar vendedor', input: () => pintar() });
 
   function pintar(): void {
+    for (const { clave, numero, boton } of cifras) {
+      boton.setAttribute('aria-pressed', String(clave === filtro));
+      if (vendedores) numero.textContent = String(vendedores.filter(FILTROS[clave].incluye).length);
+    }
     if (!vendedores) return;
-    const activos = vendedores.filter((v) => v.activo).length;
-    resumen.textContent = vendedores.length
-      ? `${activos} ${activos === 1 ? 'activo' : 'activos'}, ${vendedores.length - activos} ${vendedores.length - activos === 1 ? 'suspendido' : 'suspendidos'}.`
-      : 'Todavía no hay vendedores.';
-    buscar.hidden = vendedores.length === 0;
-    const q = aEnlace(buscar.value);
-    const visibles = vendedores.filter((v) => aEnlace(`${v.nombre} ${v.giro}`).includes(q) || v.correo.toLowerCase().includes(buscar.value.trim().toLowerCase()));
-    lista.replaceChildren(...visibles.map(fila));
-    if (vendedores.length && !visibles.length) lista.append(h('li', { class: 'vacio' }, 'Ningún vendedor coincide con tu búsqueda.'));
+    const texto = buscar.value.trim().toLowerCase();
+    const visibles = vendedores.filter((v) => FILTROS[filtro].incluye(v)
+      && (aEnlace(`${v.nombre} ${v.giro}`).includes(aEnlace(texto)) || v.correo.toLowerCase().includes(texto)));
+    filas.replaceChildren(...visibles.map(fila));
+    tabla.hidden = !visibles.length;
+    mensaje.textContent = visibles.length ? ''
+      : !vendedores.length ? 'Todavía no hay vendedores. Da de alta al primero.'
+        : texto ? 'Ningún vendedor coincide con tu búsqueda.'
+          : `No hay vendedores ${filtro}.`;
   }
+  pintar();
 
   const alSalir = escucharVendedores(
     (v) => { vendedores = v; pintar(); },
-    (error) => { resumen.textContent = explicar(error); },
+    (error) => { mensaje.textContent = explicar(error); },
   );
 
   const pagina = h('div', { class: 'panel' },
-    h('header', {}, marca(), h('button', { class: 'bt linea', type: 'button', click: () => signOut(auth) }, 'Cerrar sesión')),
+    h('aside', {}, marca(),
+      h('nav', { 'aria-label': 'Panel' },
+        h('a', { href: '/admin', 'aria-current': 'page' }, icono('vendedores'), 'Vendedores'),
+        h('a', { href: '/' }, icono('tienda'), 'Ver el bazar')),
+      h('div', { class: 'cuenta' }, h('small', {}, 'Administrador'), h('span', {}, correo),
+        h('button', { type: 'button', click: () => signOut(auth) }, icono('salir'), 'Cerrar sesión'))),
     h('main', {},
-      h('div', { class: 'saludo' }, h('div', {}, h('h1', {}, 'Vendedores'), resumen),
-        h('button', { class: 'bt', type: 'button', click: ventanaAlta }, 'Dar de alta')),
-      buscar, lista));
+      h('div', { class: 'titulo' },
+        h('div', {}, h('h1', {}, 'Vendedores'), h('p', {}, 'Da de alta negocios y decide cuáles se muestran en el bazar.')),
+        h('button', { class: 'bt ambar', type: 'button', click: ventanaAlta }, icono('mas'), 'Dar de alta')),
+      h('div', { class: 'cifras' }, ...cifras.map((c) => c.boton)),
+      h('section', { class: 'vidrio lista' },
+        h('div', { class: 'buscador' }, icono('buscar'), buscar), tabla, mensaje)));
   return { pagina, alSalir };
 }

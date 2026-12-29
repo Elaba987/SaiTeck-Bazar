@@ -1,5 +1,5 @@
 import { createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail } from 'firebase/auth';
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, serverTimestamp, updateDoc, writeBatch, type Timestamp } from 'firebase/firestore';
 import { auth, conAuthAparte, db } from './firebase';
 import { Aviso } from './errores';
 
@@ -8,6 +8,8 @@ export interface Negocio {
   giro: string;
   enlace: string;
   activo: boolean;
+  /** Falta un instante, mientras el servidor confirma el alta. */
+  creado: Timestamp | null;
 }
 
 export interface Vendedor extends Negocio {
