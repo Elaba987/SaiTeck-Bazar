@@ -26,8 +26,9 @@ export type Alta = Pick<Vendedor, 'nombre' | 'giro' | 'enlace' | 'correo'>;
 const enlaceRef = (enlace: string) => doc(db, 'enlaces', enlace);
 const negocioRef = (uid: string) => doc(db, 'negocios', uid);
 
-export async function esAdmin(uid: string): Promise<boolean> {
-  return (await getDoc(doc(db, 'admins', uid))).exists();
+/** Solo decide qué panel se muestra. Los permisos están en firestore.rules. */
+export function esAdmin(uid: string): boolean {
+  return uid === import.meta.env.VITE_ADMIN_UID;
 }
 
 export async function miNegocio(uid: string): Promise<Negocio | null> {

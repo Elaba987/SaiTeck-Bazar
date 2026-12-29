@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Quién puede qué:
-//   admins/{uid}      Rodrigo. Solo se crea desde la consola de Firebase.
+//   Administrador     Rodrigo. Su UID está en esAdmin(), y también en .env.production y .env.development.
 //   vendedores/{uid}  Datos privados de la cuenta. Los ve su dueño y los cambia el administrador.
 //   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo. Su dueño cambia el contacto y la apariencia.
 //     productos/      Los maneja su dueño. El público ve los visibles de un negocio activo.
@@ -12,8 +12,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function esAdmin() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return request.auth != null && request.auth.uid == 'fsEWQfwufZfAGXpQR51nAtuVgUp2';
     }
 
     function esDueno(uid) {
@@ -118,10 +117,6 @@ service cloud.firestore {
         && textoValido(c.nombre, 40)
         && textoValido(c.icono, 20)
         && c.creado is timestamp;
-    }
-
-    match /admins/{uid} {
-      allow get: if esDueno(uid);
     }
 
     match /vendedores/{uid} {

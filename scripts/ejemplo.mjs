@@ -3,23 +3,12 @@ const PROYECTO = 'demo-saikiteck-bazar';
 const correo = 'admin@ejemplo.mx';
 const contrasena = 'bazar-local';
 
-async function pedir(url, cuerpo, metodo = 'POST') {
-  const r = await fetch(url, {
-    method: metodo,
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
-    body: JSON.stringify(cuerpo),
-  });
-  if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
-  return r.json();
-}
+process.loadEnvFile('.env.development');
 
-const { localId } = await pedir(
-  'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=simulado',
-  { email: correo, password: contrasena },
-);
-await pedir(
-  `http://127.0.0.1:8080/v1/projects/${PROYECTO}/databases/(default)/documents/admins/${localId}`,
-  { fields: {} },
-  'PATCH',
-);
+const r = await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROYECTO}/accounts`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+  body: JSON.stringify({ localId: process.env.VITE_ADMIN_UID, email: correo, password: contrasena }),
+});
+if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
 console.log(`Administrador listo: ${correo} con contraseña ${contrasena}`);

@@ -20,7 +20,7 @@ export function abrirPanel(app: HTMLElement): void {
   onAuthStateChanged(auth, async (usuario) => {
     if (!usuario) return mostrar(paginaAcceso());
     try {
-      const admin = await esAdmin(usuario.uid);
+      const admin = esAdmin(usuario.uid);
       const negocio = admin ? null : await miNegocio(usuario.uid);
       // La sesión pudo cambiar mientras llegaba la respuesta.
       if (auth.currentUser?.uid !== usuario.uid) return;

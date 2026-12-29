@@ -40,4 +40,4 @@ npm run build          # tipos y versión para publicar
 
 - `npm run publicar` compila y publica la página y los permisos en el proyecto real, `saiteck-bazar`. Pide antes `npx firebase login`.
 - Los datos públicos de ese proyecto están en `.env.production`. `.firebaserc` apunta a un proyecto simulado para que ningún otro comando toque el real por accidente.
-- Crea tu cuenta en Firebase Authentication y un documento vacío `admins/{tu uid}` desde la consola. La aplicación no permite crear administradores.
+- El administrador es una sola cuenta de Firebase Authentication. Para cambiarla, pon su UID en `firestore.rules`, `.env.production` y `.env.development`, y vuelve a publicar.

@@ -3,6 +3,9 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { arrayRemove, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 
+const uidEn = (archivo: string) => /^VITE_ADMIN_UID=(.+)$/m.exec(readFileSync(archivo, 'utf8'))?.[1] ?? '';
+const ADMIN = uidEn('.env.production');
+
 let entorno: RulesTestEnvironment;
 const como = (uid: string) => entorno.authenticatedContext(uid).firestore() as unknown as Firestore;
 const visitante = () => entorno.unauthenticatedContext().firestore() as unknown as Firestore;
@@ -27,14 +30,19 @@ beforeEach(async () => {
   await entorno.clearFirestore();
   await entorno.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore() as unknown as Firestore;
-    await setDoc(doc(db, 'admins', 'rodrigo'), {});
     await alta(db, 'lupita', 'lupita');
     await alta(db, 'pausada', 'pausada', { activo: false });
   });
 });
 
+test('la página y las reglas reconocen al mismo administrador', () => {
+  expect(ADMIN).not.toBe('');
+  expect(uidEn('.env.development')).toBe(ADMIN);
+  expect(readFileSync('firestore.rules', 'utf8')).toContain(`request.auth.uid == '${ADMIN}'`);
+});
+
 test('el administrador da de alta, suspende y cambia enlaces', async () => {
-  const db = como('rodrigo');
+  const db = como(ADMIN);
   await assertSucceeds(alta(db, 'nueva', 'nueva'));
   await assertSucceeds(updateDoc(doc(db, 'negocios', 'nueva'), { activo: false }));
   const lote = writeBatch(db);
@@ -46,14 +54,14 @@ test('el administrador da de alta, suspende y cambia enlaces', async () => {
 });
 
 test('ni el administrador puede quitarle el enlace a otro negocio', async () => {
-  const db = como('rodrigo');
+  const db = como(ADMIN);
   await assertFails(alta(db, 'nueva', 'lupita'));
   await assertFails(updateDoc(doc(db, 'negocios', 'pausada'), { enlace: 'lupita' }));
   await assertFails(updateDoc(doc(db, 'negocios', 'pausada'), { enlace: 'no-existe' }));
 });
 
 test('rechaza enlaces y datos que no son válidos', async () => {
-  const db = como('rodrigo');
+  const db = como(ADMIN);
   await assertFails(alta(db, 'nueva', 'admin'));
   await assertFails(alta(db, 'nueva', 'Con Espacios'));
   await assertFails(alta(db, 'nueva', 'nueva', { nombre: '' }));
@@ -89,7 +97,7 @@ test('quien visita solo ve negocios activos y nunca correos', async () => {
   await assertFails(getDocs(collection(db, 'negocios')));
   await assertFails(getDoc(doc(db, 'negocios', 'pausada')));
   await assertFails(getDoc(doc(db, 'vendedores', 'lupita')));
-  await assertFails(getDoc(doc(db, 'admins', 'rodrigo')));
+  await assertFails(getDoc(doc(db, 'vendedores', ADMIN)));
 });
 
 const producto = (extra: object = {}) => ({
@@ -110,7 +118,7 @@ test('un vendedor activo maneja sus productos, categorías y contacto', async ()
   await assertSucceeds(setDoc(doc(db, 'negocios/lupita/categorias/ropa'), { nombre: 'Ropa', icono: 'ropa', creado: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(db, 'negocios', 'lupita'), { contacto: contacto() }));
   await assertSucceeds(deleteDoc(p));
-  await assertSucceeds(updateDoc(doc(como('rodrigo'), 'negocios', 'lupita'), { activo: false }));
+  await assertSucceeds(updateDoc(doc(como(ADMIN), 'negocios', 'lupita'), { activo: false }));
 });
 
 test('un vendedor no toca productos ajenos y uno suspendido no cambia nada', async () => {
@@ -138,7 +146,7 @@ test('un vendedor cambia solo la apariencia de su catálogo, con opciones que ex
   const guardar = (quien: Firestore, uid: string, extra: object = {}) => updateDoc(doc(quien, 'negocios', uid), { apariencia: { ...apariencia, ...extra } });
   await assertSucceeds(guardar(db, 'lupita'));
   await assertSucceeds(updateDoc(doc(db, 'negocios', 'lupita'), { contacto: contacto() }));
-  await assertSucceeds(updateDoc(doc(como('rodrigo'), 'negocios', 'lupita'), { nombre: 'Doña Lupita' }));
+  await assertSucceeds(updateDoc(doc(como(ADMIN), 'negocios', 'lupita'), { nombre: 'Doña Lupita' }));
   for (const malo of [{ paleta: 'negra' }, { letra: '"><style>' }, { acomodo: '' }, { descripcion: 'x'.repeat(301) }, { otro: 1 }]) await assertFails(guardar(db, 'lupita', malo));
   await assertFails(guardar(db, 'pausada'));
   await assertFails(guardar(como('pausada'), 'pausada'));
