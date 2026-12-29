@@ -11,6 +11,7 @@
     "ejemplo": "node scripts/ejemplo.mjs",
     "revisar": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "publicar": "npm run build && firebase deploy --only hosting,firestore:rules --project saiteck-bazar",
     "test": "vitest run src",
     "test:reglas": "firebase emulators:exec --only firestore --project demo-saikiteck-bazar \"vitest run reglas\""
   },

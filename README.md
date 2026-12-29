@@ -36,7 +36,8 @@ npm run build          # tipos y versión para publicar
 - `src/marco.ts`: barra superior, encabezado y filtros que comparten los dos paneles.
 - `src/dom.ts`: crea la interfaz sin insertar HTML, para que nadie pueda meter código en ella.
 
-## Antes de publicar
+## Publicar
 
-- Copia `.env.example` a `.env` con los datos del proyecto real y cambia el proyecto en `.firebaserc`.
+- `npm run publicar` compila y publica la página y los permisos en el proyecto real, `saiteck-bazar`. Pide antes `npx firebase login`.
+- Los datos públicos de ese proyecto están en `.env.production`. `.firebaserc` apunta a un proyecto simulado para que ningún otro comando toque el real por accidente.
 - Crea tu cuenta en Firebase Authentication y un documento vacío `admins/{tu uid}` desde la consola. La aplicación no permite crear administradores.
