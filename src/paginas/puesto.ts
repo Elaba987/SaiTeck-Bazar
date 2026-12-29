@@ -2,6 +2,7 @@ import { APARIENCIA, aplicarApariencia, atenderVistaPrevia } from '../apariencia
 import type { Contacto, Producto } from '../catalogo';
 import { area, avisar, h, icono, type Icono } from '../dom';
 import { Aviso } from '../errores';
+import { filtros } from '../filtros';
 import { abrirVentana, formulario } from '../formulario';
 import { agregar, describir, disponibles, enlaceDeWhatsapp, mensajeDePedido, recuperar, textoDelTotal, totalizar, type Renglon } from '../pedido';
 import type { Puesto } from '../publico';
@@ -188,23 +189,15 @@ export function paginaPuesto(puesto: Puesto): HTMLElement {
   }
 
   const usadas = puesto.categorias.filter((c) => productos.some((p) => p.categorias.includes(c.id)));
-  let elegida = '';
   const lista = h('ul', { class: 'productos' });
   const mensaje = h('p', { class: 'mensaje', role: 'status' });
   const buscar = h('input', { type: 'search', placeholder: 'Busca un producto', 'aria-label': 'Buscar producto', input: () => pintar() });
-  const filtros = [{ id: '', nombre: 'Todo' }, ...usadas].map((c) => h('button', {
-    type: 'button', 'aria-pressed': String(!c.id),
-    click: (e: MouseEvent) => {
-      elegida = c.id;
-      filtros.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
-      pintar();
-    },
-  }, c.nombre));
+  const porCategoria = filtros('Categorías', 'Todo', usadas.map((c) => ({ clave: c.id, titulo: c.nombre })), () => pintar());
 
   let mostrados = '';
   function pintar(): void {
     const texto = sinAcentos(buscar.value.trim());
-    const visibles = productos.filter((p) => (!elegida || p.categorias.includes(elegida))
+    const visibles = productos.filter((p) => (!porCategoria.elegido() || p.categorias.includes(porCategoria.elegido()))
       && [p.nombre, p.descripcion, ...p.etiquetas].some((x) => sinAcentos(x).includes(texto)));
     const ids = visibles.map((p) => p.id).join();
     if (ids !== mostrados || !lista.childElementCount) lista.replaceChildren(...visibles.map(tarjeta));
@@ -226,7 +219,7 @@ export function paginaPuesto(puesto: Puesto): HTMLElement {
           !!contacto?.telefono && h('a', { class: 'bt claro', href: `tel:${contacto.telefono.replace(/[^\d+]/g, '')}` }, icono('contacto'), 'Llamar'))),
       productos.length > 0 && h('div', { class: 'explorar' },
         h('div', { class: 'buscador' }, icono('buscar'), buscar),
-        usadas.length > 0 && h('div', { class: 'filtros', role: 'group', 'aria-label': 'Categorías' }, ...filtros)),
+        porCategoria.caja),
       lista, mensaje,
       contacto ? informacion(contacto) : null,
       h('footer', {}, 'Un puesto del ', h('a', { href: '/' }, 'Bazar de SaikiTeck'))),

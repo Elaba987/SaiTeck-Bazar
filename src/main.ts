@@ -15,9 +15,8 @@ async function abrir(): Promise<void> {
   if (/^admin(\/|$)/.test(ruta)) {
     (await import('./panel')).abrirPanel(app);
   } else if (!ruta) {
-    app.replaceChildren(tarjetaCentral(h('h1', {}, 'Estamos montando los puestos'),
-      h('p', {}, 'Muy pronto podrás recorrer aquí los negocios del bazar.'),
-      h('a', { class: 'bt ancho', href: '/admin' }, 'Soy vendedor')));
+    const [{ listarNegocios }, { paginaPortada }] = await Promise.all([import('./publico'), import('./paginas/portada')]);
+    app.replaceChildren(paginaPortada(await listarNegocios()));
   } else {
     const puesto = problemaDeEnlace(ruta) ? null : await (await import('./publico')).abrirPuesto(ruta);
     if (puesto) {

@@ -233,6 +233,22 @@ body:has(.barra-pedido:not([hidden])) #aviso { bottom: 86px; }
 [data-acomodo=lista] .muestra .icono { width: 34px; height: 34px; }
 [data-acomodo=lista] .muestra span { inset: auto 0 0; padding: 2px; border-radius: 0 0 12px 12px; font-size: 13px; text-align: center; }
 
+/* Portada */
+.portada header { justify-content: space-between; }
+.puestos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.puestos li { position: relative; display: flex; flex-direction: column; padding-bottom: 20px; background: var(--vidrio); border: var(--vidrio-borde); border-radius: 20px; box-shadow: var(--sombra); color: var(--tinta); transition: transform .2s var(--salida); }
+.puestos .texto { padding: 14px 20px 0; }
+.puestos h2 { font-size: 1.65rem; }
+.puestos .abrir { font: inherit; color: inherit; text-decoration: none; }
+.puestos p { margin-top: 6px; overflow-wrap: anywhere; }
+.puestos .giro { color: var(--principal-tinta); font-weight: 650; }
+.puestos .resumen { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.puestos .lugar { display: flex; gap: 8px; margin-top: 12px; color: var(--tenue); font-size: 15px; }
+.lugar .icono { margin-top: 2px; }
+/* Toldo de rayas con la orilla en ondas: cada raya mide 36px y termina en media luna. */
+.toldo { height: 74px; border-radius: 19px 19px 0 0; background: repeating-linear-gradient(90deg, var(--principal) 0 36px, var(--segundo) 36px 72px); -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 18px) no-repeat, radial-gradient(circle at 50% 0, #000 17.5px, transparent 18px) 0 100% / 36px 18px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 18px) no-repeat, radial-gradient(circle at 50% 0, #000 17.5px, transparent 18px) 0 100% / 36px 18px repeat-x; }
+@media (hover: hover) { .puestos li:hover { transform: translateY(-3px); } }
+
 /* Apariencia: opciones y vista previa */
 .apariencia { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
 .apariencia form { gap: 20px; }

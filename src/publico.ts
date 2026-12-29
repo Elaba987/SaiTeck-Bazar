@@ -7,15 +7,26 @@ import type { Categoria, Contacto, DatosProducto, Producto } from './catalogo';
 const db = getFirestore(app);
 if (simulado) connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
-export interface Puesto {
-  uid: string;
+/** Lo que cualquiera puede ver de un negocio activo. */
+export interface FichaPublica {
   nombre: string;
   giro: string;
   enlace: string;
   contacto?: Contacto;
   apariencia?: Apariencia;
+  creado: Timestamp;
+}
+
+export interface Puesto extends FichaPublica {
+  uid: string;
   productos: Producto[];
   categorias: Categoria[];
+}
+
+/** Los negocios activos, del más nuevo al más antiguo. */
+export async function listarNegocios(): Promise<FichaPublica[]> {
+  const activos = await getDocs(query(collection(db, 'negocios'), where('activo', '==', true)));
+  return activos.docs.map((d) => d.data() as FichaPublica).sort((a, b) => b.creado.toMillis() - a.creado.toMillis());
 }
 
 /** Devuelve null si el enlace no existe o el negocio está suspendido. */
@@ -32,7 +43,7 @@ export async function abrirPuesto(enlace: string): Promise<Puesto | null> {
     if (!negocio.exists()) return null;
     const creado = (d: { data: () => object }) => (d.data() as { creado: Timestamp }).creado.toMillis();
     return {
-      ...(negocio.data() as Omit<Puesto, 'uid' | 'productos' | 'categorias'>),
+      ...(negocio.data() as FichaPublica),
       uid,
       productos: [...productos.docs].sort((a, b) => creado(b) - creado(a)).map((d) => ({ ...(d.data() as DatosProducto), id: d.id })),
       categorias: categorias.docs.map((d) => ({ ...(d.data() as Omit<Categoria, 'id'>), id: d.id }))
