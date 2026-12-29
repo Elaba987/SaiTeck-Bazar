@@ -21,6 +21,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 }
 
 const TRAZOS = {
+  bolsa: 'M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4',
+  facebook: 'M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.5 1.5-1.5H18V3h-3c-3 0-4.5 1.5-4.5 4.5v2H8V13h2.5v8',
+  instagram: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM17 7h.01',
+  menos: 'M5 12h14',
+  reloj: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
+  tiktok: 'M13 3v12.5a3.5 3.5 0 1 1-3.5-3.5M13 3c.3 3 2.5 5 5.5 5',
+  ubicacion: 'M12 21c-4-4.5-7-7.5-7-11a7 7 0 0 1 14 0c0 3.5-3 6.5-7 11ZM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+  whatsapp: 'M4 20l1.3-4A8.5 8.5 0 1 1 8.5 19zM9 9c0 3.5 2.5 6 6 6l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z',
   borrar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   categorias: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   contacto: 'M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',

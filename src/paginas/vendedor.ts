@@ -35,7 +35,7 @@ export function paginaVendedor(uid: string, correo: string, negocio: Negocio | n
 
   const catalogo: Catalogo = { uid, productos: undefined, categorias: undefined };
   const secciones: { clave: string; titulo: string; dibujo: Icono; seccion: Seccion }[] = [
-    { clave: 'productos', titulo: 'Productos', dibujo: 'productos', seccion: seccionProductos(catalogo) },
+    { clave: 'productos', titulo: 'Productos', dibujo: 'productos', seccion: seccionProductos(catalogo, negocio.enlace) },
     { clave: 'categorias', titulo: 'Categorías', dibujo: 'categorias', seccion: seccionCategorias(catalogo) },
     { clave: 'contacto', titulo: 'Contacto', dibujo: 'contacto', seccion: seccionContacto(uid, negocio.contacto) },
   ];

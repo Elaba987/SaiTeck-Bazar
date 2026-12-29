@@ -4,6 +4,7 @@ import { Aviso, explicar } from '../errores';
 import { abrirVentana, confirmar, formulario, intentar } from '../formulario';
 import { cifras, encabezado, marco } from '../marco';
 import { cambiarEnlace, cambiarEstado, darDeAlta, enviarCorreoDeContrasena, escucharVendedores, type Vendedor } from '../vendedores';
+import { sinAcentos } from '../textos';
 
 const GIROS = ['Accesorios', 'Artesanías', 'Belleza', 'Comida', 'Hogar', 'Panadería', 'Plantas', 'Ropa', 'Servicios'];
 const direccion = (enlace: string) => `${location.host}/${enlace}`;
@@ -105,9 +106,9 @@ export function paginaAdmin(correo: string): { pagina: HTMLElement; alSalir: () 
 
   function pintar(): void {
     if (!vendedores) return;
-    const texto = buscar.value.trim().toLowerCase();
+    const texto = sinAcentos(buscar.value.trim());
     const visibles = filtros.aplicar(vendedores).filter((v) =>
-      aEnlace(`${v.nombre} ${v.giro}`).includes(aEnlace(texto)) || v.correo.toLowerCase().includes(texto));
+      sinAcentos(`${v.nombre} ${v.giro} ${v.correo}`).includes(texto));
     lista.replaceChildren(...visibles.map(fila));
     mensaje.textContent = visibles.length ? ''
       : !vendedores.length ? 'Todavía no hay vendedores. Da de alta al primero.'

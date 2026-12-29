@@ -1,18 +1,7 @@
-import { deleteApp, initializeApp, type FirebaseOptions } from 'firebase/app';
+import { deleteApp, initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
-
-const env = import.meta.env;
-const simulado = !env.VITE_FIREBASE_PROJECT_ID;
-
-const config: FirebaseOptions = simulado
-  ? { apiKey: 'simulado', projectId: 'demo-saikiteck-bazar' }
-  : {
-      apiKey: env.VITE_FIREBASE_API_KEY,
-      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-      projectId: env.VITE_FIREBASE_PROJECT_ID,
-      appId: env.VITE_FIREBASE_APP_ID,
-    };
+import { app, config, simulado } from './conexion';
 
 function prepararAuth(a: Auth): Auth {
   a.languageCode = 'es';
@@ -20,7 +9,6 @@ function prepararAuth(a: Auth): Auth {
   return a;
 }
 
-const app = initializeApp(config);
 export const auth = prepararAuth(getAuth(app));
 export const db = getFirestore(app);
 if (simulado) connectFirestoreEmulator(db, '127.0.0.1', 8080);

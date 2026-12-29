@@ -1,3 +1,6 @@
+/** Para buscar sin que importen acentos ni mayúsculas. */
+export const sinAcentos = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 /** "S, M , m" se vuelve ["S", "M"]: sin huecos ni repetidos. */
 export function separarLista(texto: string): string[] {
   const vistos = new Set<string>();

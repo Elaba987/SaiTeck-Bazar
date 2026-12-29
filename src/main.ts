@@ -1,47 +1,38 @@
 import '@fontsource/shrikhand';
 import '@fontsource-variable/outfit';
 import './estilos.css';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from './firebase';
 import { h, tarjetaCentral } from './dom';
-import { explicar } from './errores';
-import { esAdmin, miNegocio } from './vendedores';
-import { paginaAcceso } from './paginas/acceso';
-import { paginaAdmin } from './paginas/admin';
-import { paginaVendedor } from './paginas/vendedor';
+import { problemaDeEnlace } from './enlace';
 
 const app = document.getElementById('app')!;
-let salirDePagina: (() => void) | undefined;
+const ruta = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
 
-function mostrar(pagina: Node, alSalir?: () => void): void {
-  salirDePagina?.();
-  salirDePagina = alSalir;
-  document.querySelectorAll('dialog').forEach((d) => d.remove());
-  app.replaceChildren(pagina);
-}
-
-if (/^\/admin(\/|$)/.test(location.pathname)) {
-  onAuthStateChanged(auth, async (usuario) => {
-    if (!usuario) return mostrar(paginaAcceso());
-    try {
-      const admin = await esAdmin(usuario.uid);
-      const negocio = admin ? null : await miNegocio(usuario.uid);
-      // La sesión pudo cambiar mientras llegaba la respuesta.
-      if (auth.currentUser?.uid !== usuario.uid) return;
-      if (admin) {
-        const { pagina, alSalir } = paginaAdmin(usuario.email ?? '');
-        mostrar(pagina, alSalir);
-      } else {
-        const { pagina, alSalir } = paginaVendedor(usuario.uid, usuario.email ?? '', negocio);
-        mostrar(pagina, alSalir);
-      }
-    } catch (error) {
-      mostrar(tarjetaCentral(h('h1', {}, 'No pudimos abrir tu panel'), h('p', { role: 'alert' }, explicar(error)),
-        h('button', { class: 'bt ancho', type: 'button', click: () => location.reload() }, 'Intentar de nuevo')));
+// Cada parte se descarga solo cuando hace falta: quien compra no carga el panel.
+async function abrir(): Promise<void> {
+  if (/^admin(\/|$)/.test(ruta)) {
+    (await import('./panel')).abrirPanel(app);
+  } else if (!ruta) {
+    app.replaceChildren(tarjetaCentral(h('h1', {}, 'Estamos montando los puestos'),
+      h('p', {}, 'Muy pronto podrás recorrer aquí los negocios del bazar.'),
+      h('a', { class: 'bt ancho', href: '/admin' }, 'Soy vendedor')));
+  } else {
+    const puesto = problemaDeEnlace(ruta) ? null : await (await import('./publico')).abrirPuesto(ruta);
+    if (puesto) {
+      app.replaceChildren((await import('./paginas/puesto')).paginaPuesto(puesto));
+      // Un enlace anterior sigue sirviendo, pero se comparte el actual.
+      if (ruta !== puesto.enlace) history.replaceState(null, '', `/${puesto.enlace}`);
+    } else {
+      app.replaceChildren(tarjetaCentral(h('h1', {}, 'Este puesto no está abierto'),
+        h('p', {}, 'Revisa que el enlace esté bien escrito, o pregunta al negocio si cambió.'),
+        h('a', { class: 'bt ancho', href: '/' }, 'Ir al bazar')));
     }
-  });
-} else {
-  mostrar(tarjetaCentral(h('h1', {}, 'Estamos montando los puestos'),
-    h('p', {}, 'Muy pronto podrás recorrer aquí los negocios del bazar.'),
-    h('a', { class: 'bt ancho', href: '/admin' }, 'Soy vendedor')));
+  }
 }
+
+app.replaceChildren(h('p', { class: 'cargando', role: 'status' }, 'Abriendo…'));
+abrir().catch((error: unknown) => {
+  console.error(error);
+  app.replaceChildren(tarjetaCentral(h('h1', {}, 'No pudimos abrir esta página'),
+    h('p', { role: 'alert' }, 'Revisa tu internet e intenta de nuevo.'),
+    h('button', { class: 'bt ancho', type: 'button', click: () => location.reload() }, 'Intentar de nuevo')));
+});

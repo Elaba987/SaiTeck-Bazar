@@ -6,6 +6,7 @@ export function formulario(boton: string, campos: Node[], alEnviar: () => Promis
   const error = h('p', { class: 'error', role: 'alert' });
   const enviar = h('button', { class: 'bt ancho', type: 'submit' }, boton);
   return h('form', {
+    input: () => { error.textContent = ''; },
     submit: async (evento: SubmitEvent) => {
       evento.preventDefault();
       if (enviar.disabled) return;

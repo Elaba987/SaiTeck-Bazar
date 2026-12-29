@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { numeroDeWhatsapp, pesos, separarLista, usuarioDeRed } from './textos';
+import { numeroDeWhatsapp, pesos, separarLista, sinAcentos, usuarioDeRed } from './textos';
 
 test('separa listas sin huecos ni repetidos', () => {
   expect(separarLista(' S, M ,, m, XL,')).toEqual(['S', 'M', 'XL']);
@@ -24,4 +24,8 @@ test('muestra precios en pesos', () => {
   expect(pesos(1250)).toBe('$1,250');
   expect(pesos(350.5)).toBe('$350.50');
   expect(pesos(null)).toBe('A consultar');
+});
+
+test('busca sin acentos ni mayúsculas', () => {
+  expect(sinAcentos('Pantalón ÑANDÚ')).toBe('pantalon nandu');
 });

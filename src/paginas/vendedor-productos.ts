@@ -4,7 +4,7 @@ import { aEnlace } from '../enlace';
 import { Aviso, explicar } from '../errores';
 import { abrirVentana, confirmar, formulario, intentar } from '../formulario';
 import { cifras, encabezado } from '../marco';
-import { pesos, separarLista } from '../textos';
+import { pesos, separarLista, sinAcentos } from '../textos';
 import type { Catalogo, Seccion } from './vendedor';
 
 const TIPOS = ['Talla', 'Color', 'Material', 'Modelo', 'Capacidad', 'Voltaje', 'Sabor', 'Tamaño', 'Estilo', 'Peso', 'Acabado'];
@@ -124,7 +124,7 @@ function ventanaProducto(catalogo: Catalogo, producto?: Producto): void {
 
 const agotado = (p: Producto) => p.existencias === 0;
 
-export function seccionProductos(catalogo: Catalogo): Seccion {
+export function seccionProductos(catalogo: Catalogo, enlace: string): Seccion {
   const { uid } = catalogo;
   const filtros = cifras<Producto>([
     { titulo: 'Todos', incluye: () => true },
@@ -166,10 +166,10 @@ export function seccionProductos(catalogo: Catalogo): Seccion {
     elegirCategoria.value = categorias.some((c) => c.id === elegida) ? elegida : '';
     elegirCategoria.hidden = !categorias.length;
 
-    const texto = buscar.value.trim();
+    const texto = sinAcentos(buscar.value.trim());
     const visibles = filtros.aplicar(productos).filter((p) =>
       (!elegirCategoria.value || p.categorias.includes(elegirCategoria.value))
-      && [p.nombre, ...p.etiquetas].some((x) => aEnlace(x).includes(aEnlace(texto))));
+      && [p.nombre, ...p.etiquetas].some((x) => sinAcentos(x).includes(texto)));
     lista.replaceChildren(...visibles.map(fila));
     mensaje.textContent = visibles.length ? ''
       : !productos.length ? 'Todavía no tienes productos. Agrega el primero.'
@@ -181,7 +181,9 @@ export function seccionProductos(catalogo: Catalogo): Seccion {
     fallar: (texto) => { mensaje.textContent = texto; },
     caja: h('div', {},
       encabezado('Productos', 'Lo que marques como visible aparecerá en tu catálogo.',
-        h('button', { class: 'bt', type: 'button', click: () => ventanaProducto(catalogo) }, icono('mas'), 'Agregar producto')),
+        h('div', { class: 'enlaces' },
+          h('a', { class: 'bt claro', href: `/${enlace}`, target: '_blank' }, icono('ver'), 'Ver mi catálogo'),
+          h('button', { class: 'bt', type: 'button', click: () => ventanaProducto(catalogo) }, icono('mas'), 'Agregar producto'))),
       h('section', { class: 'vidrio lista' },
         h('div', { class: 'junto' }, h('div', { class: 'buscador' }, icono('buscar'), buscar), elegirCategoria), filtros.caja, lista, mensaje)),
   };
