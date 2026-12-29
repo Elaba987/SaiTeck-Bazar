@@ -15,8 +15,8 @@
     "test:reglas": "firebase emulators:exec --only firestore --project demo-saikiteck-bazar \"vitest run reglas\""
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/sora": "^6.0.1",
+    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
     "firebase": "^13.5.1"
   },
   "devDependencies": {

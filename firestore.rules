@@ -3,7 +3,9 @@ rules_version = '2';
 // Quién puede qué:
 //   admins/{uid}      Rodrigo. Solo se crea desde la consola de Firebase.
 //   vendedores/{uid}  Datos privados de la cuenta. Los ve su dueño y los cambia el administrador.
-//   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo.
+//   negocios/{uid}    Ficha pública. Solo se ve mientras el negocio está activo. Su dueño cambia el contacto.
+//     productos/      Los maneja su dueño. El público ve los visibles de un negocio activo.
+//     categorias/     Las maneja su dueño.
 //   enlaces/{enlace}  A qué negocio lleva cada enlace. Los enlaces anteriores siguen llevando al mismo.
 // Todo lo que no aparece aquí queda prohibido.
 service cloud.firestore {
@@ -36,7 +38,7 @@ service cloud.firestore {
     }
 
     function negocioValido(uid, n) {
-      return n.keys().hasOnly(['nombre', 'giro', 'enlace', 'activo', 'creado'])
+      return n.keys().hasOnly(['nombre', 'giro', 'enlace', 'activo', 'creado', 'contacto'])
         && textoValido(n.nombre, 60)
         && textoValido(n.giro, 40)
         && enlaceValido(n.enlace)
@@ -44,6 +46,69 @@ service cloud.firestore {
         && n.creado is timestamp
         // El enlace debe llevar a este mismo negocio.
         && getAfter(/databases/$(database)/documents/enlaces/$(n.enlace)).data.uid == uid;
+    }
+
+    function negocioActivo(uid) {
+      return get(/databases/$(database)/documents/negocios/$(uid)).data.activo == true;
+    }
+
+    function textoOpcional(valor, maximo) {
+      return valor is string && valor.size() <= maximo;
+    }
+
+    function ubicacionValida(lista, i) {
+      return lista.size() <= i || (
+        lista[i].keys().hasOnly(['nombre', 'direccion', 'mapa'])
+        && textoOpcional(lista[i].nombre, 60)
+        && textoValido(lista[i].direccion, 200)
+        && textoOpcional(lista[i].mapa, 500)
+        && (lista[i].mapa == '' || lista[i].mapa.matches('^https://.+')));
+    }
+
+    function contactoValido(c) {
+      return c.keys().hasOnly(['whatsapp', 'mensaje', 'telefono', 'horario', 'instagram', 'facebook', 'tiktok', 'ubicaciones'])
+        && c.whatsapp.matches('^([0-9]{11,15})?$')
+        && textoOpcional(c.mensaje, 300)
+        && c.telefono.matches('^[0-9+() -]{0,25}$')
+        && textoOpcional(c.horario, 120)
+        && c.instagram.matches('^[A-Za-z0-9._]{0,30}$')
+        && c.facebook.matches('^[A-Za-z0-9._?=/%-]{0,120}$')
+        && c.tiktok.matches('^[A-Za-z0-9._]{0,30}$')
+        && c.ubicaciones is list && c.ubicaciones.size() <= 5
+        && ubicacionValida(c.ubicaciones, 0) && ubicacionValida(c.ubicaciones, 1)
+        && ubicacionValida(c.ubicaciones, 2) && ubicacionValida(c.ubicaciones, 3)
+        && ubicacionValida(c.ubicaciones, 4);
+    }
+
+    function varianteValida(lista, i) {
+      return lista.size() <= i || (
+        lista[i].keys().hasOnly(['tipo', 'valores'])
+        && textoValido(lista[i].tipo, 30)
+        && lista[i].valores is list && lista[i].valores.size() > 0 && lista[i].valores.size() <= 30);
+    }
+
+    function productoValido(p) {
+      return p.keys().hasOnly(['nombre', 'descripcion', 'precio', 'existencias', 'condicion', 'visible', 'categorias', 'etiquetas', 'variantes', 'creado'])
+        && textoValido(p.nombre, 80)
+        && textoOpcional(p.descripcion, 1000)
+        && (p.precio == null || (p.precio is number && p.precio >= 0 && p.precio <= 9999999))
+        && (p.existencias == null || (p.existencias is int && p.existencias >= 0 && p.existencias <= 999999))
+        && p.condicion in ['nuevo', 'usado']
+        && p.visible is bool
+        && p.categorias is list && p.categorias.size() <= 10
+        && p.etiquetas is list && p.etiquetas.size() <= 10
+        && p.variantes is list && p.variantes.size() <= 5
+        && varianteValida(p.variantes, 0) && varianteValida(p.variantes, 1)
+        && varianteValida(p.variantes, 2) && varianteValida(p.variantes, 3)
+        && varianteValida(p.variantes, 4)
+        && p.creado is timestamp;
+    }
+
+    function categoriaValida(c) {
+      return c.keys().hasOnly(['nombre', 'icono', 'creado'])
+        && textoValido(c.nombre, 40)
+        && textoValido(c.icono, 20)
+        && c.creado is timestamp;
     }
 
     match /admins/{uid} {
@@ -59,6 +124,24 @@ service cloud.firestore {
     match /negocios/{uid} {
       allow read: if resource.data.activo == true || esDueno(uid) || esAdmin();
       allow create, update: if esAdmin() && negocioValido(uid, request.resource.data);
+      // Un vendedor suspendido no puede cambiar nada, tampoco reactivarse.
+      allow update: if esDueno(uid)
+        && resource.data.activo == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contacto'])
+        && contactoValido(request.resource.data.contacto);
+
+      match /productos/{producto} {
+        allow read: if esDueno(uid) || esAdmin()
+          || (resource.data.visible == true && negocioActivo(uid));
+        allow create, update: if esDueno(uid) && negocioActivo(uid) && productoValido(request.resource.data);
+        allow delete: if esDueno(uid) && negocioActivo(uid);
+      }
+
+      match /categorias/{categoria} {
+        allow read: if esDueno(uid) || esAdmin() || negocioActivo(uid);
+        allow create, update: if esDueno(uid) && negocioActivo(uid) && categoriaValida(request.resource.data);
+        allow delete: if esDueno(uid) && negocioActivo(uid);
+      }
     }
 
     match /enlaces/{enlace} {

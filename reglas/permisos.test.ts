@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
+import { arrayRemove, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 
 let entorno: RulesTestEnvironment;
 const como = (uid: string) => entorno.authenticatedContext(uid).firestore() as unknown as Firestore;
@@ -90,4 +90,71 @@ test('quien visita solo ve negocios activos y nunca correos', async () => {
   await assertFails(getDoc(doc(db, 'negocios', 'pausada')));
   await assertFails(getDoc(doc(db, 'vendedores', 'lupita')));
   await assertFails(getDoc(doc(db, 'admins', 'rodrigo')));
+});
+
+const producto = (extra: object = {}) => ({
+  nombre: 'Vestido', descripcion: '', precio: 250, existencias: 3, condicion: 'nuevo', visible: true,
+  categorias: ['ropa'], etiquetas: ['Oferta'], variantes: [{ tipo: 'Talla', valores: ['S', 'M'] }], creado: serverTimestamp(), ...extra,
+});
+const contacto = (extra: object = {}) => ({
+  whatsapp: '522311234567', mensaje: '', telefono: '', horario: '', instagram: 'lupita', facebook: '', tiktok: '',
+  ubicaciones: [{ nombre: 'Centro', direccion: 'Calle 1', mapa: 'https://maps.app.goo.gl/x' }], ...extra,
+});
+const productos = (db: Firestore, uid: string) => collection(db, 'negocios', uid, 'productos');
+
+test('un vendedor activo maneja sus productos, categorías y contacto', async () => {
+  const db = como('lupita');
+  const p = doc(productos(db, 'lupita'), 'p1');
+  await assertSucceeds(setDoc(p, producto()));
+  await assertSucceeds(updateDoc(p, { precio: null, existencias: null, visible: false }));
+  await assertSucceeds(setDoc(doc(db, 'negocios/lupita/categorias/ropa'), { nombre: 'Ropa', icono: 'ropa', creado: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'negocios', 'lupita'), { contacto: contacto() }));
+  await assertSucceeds(deleteDoc(p));
+  await assertSucceeds(updateDoc(doc(como('rodrigo'), 'negocios', 'lupita'), { activo: false }));
+});
+
+test('un vendedor no toca productos ajenos y uno suspendido no cambia nada', async () => {
+  await assertFails(setDoc(doc(productos(como('lupita'), 'pausada'), 'p1'), producto()));
+  await assertFails(setDoc(doc(productos(como('pausada'), 'pausada'), 'p1'), producto()));
+  await assertFails(updateDoc(doc(como('pausada'), 'negocios', 'pausada'), { contacto: contacto() }));
+  await assertFails(updateDoc(doc(como('lupita'), 'negocios', 'pausada'), { contacto: contacto() }));
+  await assertFails(updateDoc(doc(como('lupita'), 'negocios', 'lupita'), { contacto: contacto(), nombre: 'Otro' }));
+  await assertFails(setDoc(doc(productos(visitante(), 'lupita'), 'p1'), producto()));
+});
+
+test('rechaza productos y contactos con datos que no son válidos', async () => {
+  const db = como('lupita');
+  for (const malo of [{ nombre: '' }, { precio: -1 }, { precio: '250' }, { existencias: 1.5 }, { condicion: 'roto' }, { variantes: [{ tipo: 'Talla', valores: [] }] }, { extra: 1 }]) {
+    await assertFails(setDoc(doc(productos(db, 'lupita'), 'p1'), producto(malo)));
+  }
+  for (const malo of [{ whatsapp: '123' }, { instagram: '"><img' }, { ubicaciones: [{ nombre: '', direccion: 'Calle 1', mapa: 'javascript:alert(1)' }] }]) {
+    await assertFails(updateDoc(doc(db, 'negocios', 'lupita'), { contacto: contacto(malo) }));
+  }
+});
+
+test('quien visita solo ve productos visibles de negocios activos', async () => {
+  await entorno.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore() as unknown as Firestore;
+    for (const uid of ['lupita', 'pausada']) {
+      await setDoc(doc(productos(db, uid), 'visible'), producto());
+      await setDoc(doc(productos(db, uid), 'oculto'), producto({ visible: false }));
+    }
+  });
+  const db = visitante();
+  const visibles = (uid: string) => query(productos(db, uid), where('visible', '==', true));
+  expect((await assertSucceeds(getDocs(visibles('lupita')))).size).toBe(1);
+  await assertFails(getDocs(productos(db, 'lupita')));
+  await assertFails(getDoc(doc(productos(db, 'lupita'), 'oculto')));
+  await assertFails(getDocs(visibles('pausada')));
+});
+
+test('eliminar una categoría la quita de muchos productos a la vez', async () => {
+  const db = como('lupita');
+  const alta = writeBatch(db);
+  for (let i = 0; i < 60; i++) alta.set(doc(productos(db, 'lupita'), `p${i}`), producto());
+  await assertSucceeds(alta.commit());
+  const baja = writeBatch(db);
+  for (let i = 0; i < 60; i++) baja.update(doc(productos(db, 'lupita'), `p${i}`), { categorias: arrayRemove('ropa') });
+  baja.delete(doc(db, 'negocios/lupita/categorias/ropa'));
+  await assertSucceeds(baja.commit());
 });

@@ -27,7 +27,10 @@ npm run build          # tipos y versión para publicar
 
 - `firestore.rules`: quién puede leer y cambiar cada dato. Es la protección real; ocultar un botón no basta.
 - `src/vendedores.ts`: altas, suspensiones y enlaces.
-- `src/paginas/`: acceso, panel del administrador y entrada del vendedor.
+- `src/catalogo.ts`: productos, categorías y datos de contacto de cada negocio.
+- `src/textos.ts`: limpia lo que escribe el vendedor (WhatsApp, redes, listas) y muestra los precios.
+- `src/paginas/`: acceso, panel del administrador y panel del vendedor (una sección por archivo).
+- `src/marco.ts`: barra superior, encabezado y filtros que comparten los dos paneles.
 - `src/dom.ts`: crea la interfaz sin insertar HTML, para que nadie pueda meter código en ella.
 
 ## Antes de publicar

@@ -1,4 +1,4 @@
-import { h } from './dom';
+import { avisar, h } from './dom';
 import { explicar } from './errores';
 
 /** Formulario que se bloquea mientras guarda y muestra el error junto al botón. */
@@ -22,8 +22,8 @@ export function formulario(boton: string, campos: Node[], alEnviar: () => Promis
   }, ...campos, error, enviar);
 }
 
-export function abrirVentana(titulo: string, contenido: (cerrar: () => void) => Node): void {
-  const ventana = h('dialog', { 'aria-label': titulo, close: () => ventana.remove() });
+export function abrirVentana(titulo: string, contenido: (cerrar: () => void) => Node, clase = ''): void {
+  const ventana = h('dialog', { class: clase, 'aria-label': titulo, close: () => ventana.remove() });
   const cerrar = () => ventana.close();
   ventana.append(
     h('button', { class: 'cerrar', type: 'button', 'aria-label': 'Cerrar', click: cerrar }, '×'),
@@ -32,4 +32,22 @@ export function abrirVentana(titulo: string, contenido: (cerrar: () => void) => 
   );
   document.body.append(ventana);
   ventana.showModal();
+}
+
+/** Pregunta antes de una acción que quita algo de la vista o lo borra. */
+export function confirmar(titulo: string, texto: string, boton: string, hacer: () => Promise<void>, exito: string): void {
+  abrirVentana(titulo, (cerrar) => h('div', {}, h('p', {}, texto), formulario(boton, [], async () => {
+    await hacer();
+    cerrar();
+    avisar(exito);
+  })));
+}
+
+export async function intentar(tarea: () => Promise<void>, exito: string): Promise<void> {
+  try {
+    await tarea();
+    avisar(exito);
+  } catch (error) {
+    avisar(explicar(error));
+  }
 }

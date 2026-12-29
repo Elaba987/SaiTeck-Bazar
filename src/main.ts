@@ -1,5 +1,5 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/sora';
+import '@fontsource/shrikhand';
+import '@fontsource-variable/outfit';
 import './estilos.css';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './firebase';
@@ -32,7 +32,8 @@ if (/^\/admin(\/|$)/.test(location.pathname)) {
         const { pagina, alSalir } = paginaAdmin(usuario.email ?? '');
         mostrar(pagina, alSalir);
       } else {
-        mostrar(paginaVendedor(negocio));
+        const { pagina, alSalir } = paginaVendedor(usuario.uid, usuario.email ?? '', negocio);
+        mostrar(pagina, alSalir);
       }
     } catch (error) {
       mostrar(tarjetaCentral(h('h1', {}, 'No pudimos abrir tu panel'), h('p', { role: 'alert' }, explicar(error)),
